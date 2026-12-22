@@ -2,6 +2,8 @@
 
 **Мощный Markdown-редактор с двухпанельным интерфейсом для веб-браузера**
 
+[Дорожная карта проекта](docs/ROADMAP.md) · [Исходный код](src/script/index.js)
+
 MarkMirror Mobile - это современное веб-приложение для редактирования Markdown с живым превью, поддержкой тем, синхронной прокруткой и множеством других функций.
 
 ![MarkMirror Mobile](https://via.placeholder.com/800x400/007bff/ffffff?text=MarkMirror+Mobile)
