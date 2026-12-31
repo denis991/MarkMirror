@@ -6,8 +6,9 @@ const STATIC_CACHE_NAME = 'markmirror-static-v2.2.0';
 const DYNAMIC_CACHE_NAME = 'markmirror-dynamic-v2.2.0';
 
 // Resolve assets against the registered scope so root-hosted and project-site deployments work.
-const BASE_PATH = new URL(self.registration.scope).pathname.replace(/\\/?$/, "/");
-const asset = path => BASE_PATH + String(path).replace(/^\\/+/, "");
+const scopePath = new URL(self.registration.scope).pathname;
+const BASE_PATH = scopePath.endsWith("/") ? scopePath : scopePath + "/";
+const asset = path => BASE_PATH + String(path).replace(/^\/+/, "");
 
 // Files to cache for offline use. Every path is present in the repository tree.
 const STATIC_FILES = [
