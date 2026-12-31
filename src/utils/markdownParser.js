@@ -7,7 +7,7 @@ export class MarkdownParser {
             sanitizeHTML: true,
             allowedTags: ['p', 'br', 'strong', 'em', 'code', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
                          'ul', 'ol', 'li', 'blockquote', 'a', 'img', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
-                         'details', 'summary', 'kbd', 'mark', 'del', 'ins'],
+                         'details', 'summary', 'kbd', 'mark', 'del', 'ins', 'hr', 'input'],
             ...options
         };
     }
@@ -307,17 +307,21 @@ export class MarkdownParser {
         });
     }
 
-    // Process links
+    // Process links with a conservative protocol allow-list.
     processLinks(text) {
         return text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, linkText, url) => {
-            return `<a href="${this.escapeHTML(url)}">${this.escapeHTML(linkText)}</a>`;
+            const safeUrl = this.sanitizeUrl(url, 'link');
+            if (!safeUrl) return this.escapeHTML(linkText);
+            return `<a href="${this.escapeHTML(safeUrl)}">${this.escapeHTML(linkText)}</a>`;
         });
     }
 
-    // Process images
+    // Process images; active content and non-HTTP schemes are never accepted.
     processImages(text) {
         return text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (match, alt, src) => {
-            return `<img src="${this.escapeHTML(src)}" alt="${this.escapeHTML(alt)}">`;
+            const safeUrl = this.sanitizeUrl(src, 'image');
+            if (!safeUrl) return this.escapeHTML(alt);
+            return `<img src="${this.escapeHTML(safeUrl)}" alt="${this.escapeHTML(alt)}">`;
         });
     }
 
@@ -368,9 +372,24 @@ export class MarkdownParser {
     }
 
     escapeHTML(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return String(text).replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    sanitizeUrl(value, context = 'link') {
+        const original = String(value ?? '').trim();
+        if (!original) return null;
+        const compact = original.replace(/[\u0000-\u0020\u007f]/g, '').toLowerCase();
+        if (/^(?:javascript|vbscript|data|file|blob):/.test(compact)) return null;
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(compact);
+        if (!scheme) return original;
+        const allowed = context === 'image' ? ['http', 'https'] : ['http', 'https', 'mailto', 'tel'];
+        return allowed.includes(scheme[1]) ? original : null;
     }
 
     // Escape HTML in text while preserving Markdown syntax
@@ -415,13 +434,90 @@ export class MarkdownParser {
 
     // Basic HTML sanitization
     sanitizeHTML(html) {
+        const allowedTags = new Set(this.options.allowedTags.map(tag => tag.toLowerCase()));
+        const allowedAttributes = new Set(['href', 'src', 'alt', 'title', 'class', 'type', 'checked', 'disabled', 'open']);
+        const dangerousTags = new Set(['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template']);
+
         if (typeof DOMPurify !== 'undefined') {
             return DOMPurify.sanitize(html, {
-                ALLOWED_TAGS: this.options.allowedTags
+                ALLOWED_TAGS: [...allowedTags],
+                ALLOWED_ATTR: [...allowedAttributes]
             });
         }
 
-        // Fallback basic sanitization
-        return html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+        if (typeof document !== 'undefined' && document.createElement) {
+            const template = document.createElement('template');
+            template.innerHTML = String(html);
+            const elements = [...template.content.querySelectorAll('*')];
+
+            for (const element of elements) {
+                const tag = element.tagName.toLowerCase();
+                if (!allowedTags.has(tag)) {
+                    if (dangerousTags.has(tag)) element.remove();
+                    else element.replaceWith(...element.childNodes);
+                    continue;
+                }
+
+                for (const attribute of [...element.attributes]) {
+                    const name = attribute.name.toLowerCase();
+                    if (!allowedAttributes.has(name)) {
+                        element.removeAttribute(attribute.name);
+                        continue;
+                    }
+                    if (name === 'href' || name === 'src') {
+                        const safeUrl = this.sanitizeUrl(attribute.value, name === 'src' ? 'image' : 'link');
+                        if (!safeUrl) element.removeAttribute(attribute.name);
+                        else element.setAttribute(attribute.name, safeUrl);
+                    }
+                }
+
+                if (tag === 'input') {
+                    if (element.getAttribute('type')?.toLowerCase() !== 'checkbox') {
+                        element.remove();
+                        continue;
+                    }
+                    element.setAttribute('disabled', '');
+                }
+            }
+            return template.innerHTML;
+        }
+
+        return String(html)
+            .replace(/<!--[\s\S]*?-->/g, '')
+            .replace(/<(script|style|iframe|object|embed|svg|math|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+            .replace(/<[^>]+>/g, tag => this.sanitizeFallbackTag(tag, allowedTags, allowedAttributes));
+    }
+
+    sanitizeFallbackTag(source, allowedTags, allowedAttributes) {
+        const match = /^<\s*(\/?)\s*([a-z][a-z0-9-]*)([\s\S]*?)\s*(\/?)>$/i.exec(source);
+        if (!match) return '';
+        const closing = Boolean(match[1]);
+        const tag = match[2].toLowerCase();
+        if (!allowedTags.has(tag)) return '';
+        if (closing) return `</${tag}>`;
+
+        const attributes = [];
+        const pattern = /([a-zA-Z_:][a-zA-Z0-9:_.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+)))?/g;
+        let attribute;
+        while ((attribute = pattern.exec(match[3]))) {
+            const name = attribute[1].toLowerCase();
+            if (!allowedAttributes.has(name)) continue;
+            let value = attribute[2] ?? attribute[3] ?? attribute[4] ?? '';
+            if (name === 'href' || name === 'src') {
+                value = this.sanitizeUrl(value, name === 'src' ? 'image' : 'link');
+                if (!value) continue;
+            }
+            if (['checked', 'disabled', 'open'].includes(name)) {
+                if (tag === 'input' && name === 'disabled') attributes.push('disabled');
+                else if (value !== 'false') attributes.push(name);
+                continue;
+            }
+            attributes.push(`${name}="${this.escapeHTML(value)}"`);
+        }
+        if (tag === 'input') {
+            if (!attributes.some(item => /^type="checkbox"$/i.test(item))) return '';
+            if (!attributes.includes('disabled')) attributes.push('disabled');
+        }
+        return `<${tag}${attributes.length ? ' ' + attributes.join(' ') : ''}${match[4] ? ' /' : ''}>`;
     }
 }

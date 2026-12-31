@@ -1,31 +1,39 @@
 // Service Worker for MarkMirror Mobile PWA
 // Provides offline functionality and caching
 
-const CACHE_NAME = 'markmirror-v2.1.0';
-const STATIC_CACHE_NAME = 'markmirror-static-v2.1.0';
-const DYNAMIC_CACHE_NAME = 'markmirror-dynamic-v2.1.0';
+const CACHE_NAME = 'markmirror-v2.2.0';
+const STATIC_CACHE_NAME = 'markmirror-static-v2.2.0';
+const DYNAMIC_CACHE_NAME = 'markmirror-dynamic-v2.2.0';
 
-// Files to cache for offline use
+// Resolve assets against the registered scope so root-hosted and project-site deployments work.
+const scopePath = new URL(self.registration.scope).pathname;
+const BASE_PATH = scopePath.endsWith("/") ? scopePath : scopePath + "/";
+const asset = path => BASE_PATH + String(path).replace(/^\/+/, "");
+
+// Files to cache for offline use. Every path is present in the repository tree.
 const STATIC_FILES = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/src/script/index.js',
-  '/src/style/index.css',
-  '/src/ui/editor.js',
-  '/src/ui/simpleEditor.js',
-  '/src/ui/preview.js',
-  '/src/ui/analyticsPanel.js',
-  '/src/utils/markdownParser.js',
-  '/src/utils/storage.js',
-  '/src/utils/fileHandler.js',
-  '/src/utils/analytics.js',
-  '/src/utils/editor-actions.js',
-  '/src/style/editor-actions.css',
-  '/src/ui/searchReplace.js',
-  '/tests/index.html',
-  '/tests/markdownParser.test.js'
-];
+  "",
+  "index.html",
+  "manifest.json",
+  "sw.js",
+  "src/script/index.js",
+  "src/style/index.css",
+  "src/style/editor-actions.css",
+  "src/ui/editor.js",
+  "src/ui/simpleEditor.js",
+  "src/ui/preview.js",
+  "src/ui/analyticsPanel.js",
+  "src/ui/searchReplace.js",
+  "src/utils/markdownParser.js",
+  "src/utils/storage.js",
+  "src/utils/fileHandler.js",
+  "src/utils/analytics.js",
+  "src/utils/editor-actions.js",
+  "src/utils/pwa.js",
+  "src/utils/pwa-paths.js",
+  "src/img/icon-192x192.png",
+  "src/img/icon-512x512.png"
+].map(asset);
 
 // External resources to cache
 const EXTERNAL_RESOURCES = [
@@ -137,7 +145,7 @@ self.addEventListener('fetch', (event) => {
         
         // Return offline fallback for HTML pages
         if (request.headers.get('accept').includes('text/html')) {
-          return caches.match('/index.html');
+          return caches.match(asset('index.html'));
         }
         
         // Return empty response for other resources

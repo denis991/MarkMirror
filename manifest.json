@@ -3,15 +3,14 @@
   "short_name": "MarkMirror",
   "description": "Мощный Markdown-редактор с двухпанельным интерфейсом и живым превью",
   "version": "2.1.0",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#007bff",
   "orientation": "any",
-  "scope": "/",
+  "scope": "./",
   "lang": "ru",
   "dir": "ltr",
-  
   "icons": [
     {
       "src": "src/img/icon-72x72.png",
@@ -62,30 +61,11 @@
       "purpose": "any maskable"
     }
   ],
-  
   "categories": [
     "productivity",
     "utilities",
     "education"
   ],
-  
-  "screenshots": [
-    {
-      "src": "screenshots/desktop-1.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Главный интерфейс MarkMirror на десктопе"
-    },
-    {
-      "src": "screenshots/mobile-1.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Мобильный интерфейс MarkMirror"
-    }
-  ],
-  
   "shortcuts": [
     {
       "name": "Новый документ",
@@ -124,24 +104,25 @@
       ]
     }
   ],
-  
   "related_applications": [],
   "prefer_related_applications": false,
-  
   "edge_side_panel": {
     "preferred_width": 400
   },
-  
   "file_handlers": [
     {
       "action": "/",
       "accept": {
-        "text/markdown": [".md", ".markdown"],
-        "text/plain": [".txt"]
+        "text/markdown": [
+          ".md",
+          ".markdown"
+        ],
+        "text/plain": [
+          ".txt"
+        ]
       }
     }
   ],
-  
   "share_target": {
     "action": "/",
     "method": "GET",
@@ -151,7 +132,6 @@
       "url": "url"
     }
   },
-  
   "protocol_handlers": [
     {
       "protocol": "web+markdown",

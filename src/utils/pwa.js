@@ -1,4 +1,5 @@
 // PWA Manager for MarkMirror Mobile
+import { getPwaPaths } from './pwa-paths.js';
 // Handles service worker registration, installation prompts, and PWA features
 
 export class PWAManager {
@@ -85,8 +86,9 @@ export class PWAManager {
             try {
                 console.log('🔧 PWA: Registering service worker...');
                 
-                const registration = await navigator.serviceWorker.register('/sw.js', {
-                    scope: '/'
+                const paths = getPwaPaths(import.meta.url);
+                const registration = await navigator.serviceWorker.register(paths.serviceWorkerUrl, {
+                    scope: paths.scope
                 });
                 
                 this.serviceWorker = registration;
