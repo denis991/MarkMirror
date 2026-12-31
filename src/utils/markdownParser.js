@@ -520,15 +520,4 @@ export class MarkdownParser {
         }
         return `<${tag}${attributes.length ? ' ' + attributes.join(' ') : ''}${match[4] ? ' /' : ''}>`;
     }
-}    // Basic HTML sanitization
-    sanitizeHTML(html) {
-        if (typeof DOMPurify !== 'undefined') {
-            return DOMPurify.sanitize(html, {
-                ALLOWED_TAGS: this.options.allowedTags
-            });
-        }
-
-        // Fallback basic sanitization
-        return html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-    }
 }
