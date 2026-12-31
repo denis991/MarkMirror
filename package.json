@@ -1,0 +1,11 @@
+{
+  "name": "@denis991/markmirror",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-based Markdown editor and PWA.",
+  "scripts": {
+    "test": "node --test src/tests/*.node.test.mjs",
+    "check": "node --check src/script/index.js && node --check src/utils/markdownParser.js && node --check src/utils/pwa.js && node --check src/utils/pwa-paths.js && node --check src/utils/sw.js"
+  }
+}
